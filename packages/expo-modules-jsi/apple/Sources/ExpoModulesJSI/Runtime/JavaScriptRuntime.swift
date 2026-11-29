@@ -550,8 +550,8 @@ open class JavaScriptRuntime: Equatable, Identifiable, @unchecked Sendable {
   /// host call, so nothing JSI-owned may cross the asynchronous boundary. Promote `this` with
   /// ``JavaScriptBorrowedValue/copied(in:)`` when an owning value is needed.
   ///
-  /// Like ``HostFunctionClosure``, the closure gets the runtime, so it doesn't need to capture it. The
-  /// returned body may keep a copy of the runtime: it runs once and then releases it.
+  /// Like ``HostFunctionClosure``, the closure gets the runtime, and so does the body that it returns, so
+  /// neither needs to capture the runtime.
   public typealias AsyncHostFunctionClosure =
     @JavaScriptActor (
       _ this: borrowing JavaScriptBorrowedValue,
@@ -559,9 +559,10 @@ open class JavaScriptRuntime: Equatable, Identifiable, @unchecked Sendable {
       _ runtime: borrowing JavaScriptRuntime
     ) throws -> AsyncFunctionBody
 
-  /// The asynchronous body returned by ``AsyncHostFunctionClosure``. Its return value resolves the
-  /// promise that the host function returned to JS.
-  public typealias AsyncFunctionBody = @JavaScriptActor () async throws -> JavaScriptValue
+  /// The asynchronous body returned by ``AsyncHostFunctionClosure``. It gets the runtime when it starts
+  /// on the JavaScript thread, so a body that is scheduled but never runs doesn't keep the runtime. Its
+  /// return value resolves the promise that the host function returned to JS.
+  public typealias AsyncFunctionBody = @JavaScriptActor (_ runtime: JavaScriptRuntime) async throws -> JavaScriptValue
 
   /// Creates an asynchronous host function from the given ``AsyncHostFunctionClosure``.
   /// - Returns: A JavaScript function represented as a `JavaScriptFunction` that returns a promise.
@@ -578,10 +579,10 @@ open class JavaScriptRuntime: Equatable, Identifiable, @unchecked Sendable {
         let body = try function(this, arguments, runtime)
 
         // Switch to asynchronous context.
-        runtime.schedule {
+        runtime.scheduler.schedule { runtime in
           // Invoke the asynchronous body and resolve/reject the promise.
           do {
-            let result = try await body()
+            let result = try await body(runtime)
             promise.resolve(result)
           } catch {
             promise.reject(error)

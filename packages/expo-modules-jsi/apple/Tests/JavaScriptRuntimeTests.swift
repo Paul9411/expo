@@ -1068,8 +1068,8 @@ struct JavaScriptRuntimeTests {
   @Test
   func `async function returns promise`() throws {
     let fn = runtime.createAsyncFunction("asyncFn") { this, arguments, _ in
-      return {
-        return JavaScriptValue(self.runtime, 42)
+      return { runtime in
+        return JavaScriptValue(runtime, 42)
       }
     }
     let result = try fn.call()
@@ -1081,8 +1081,8 @@ struct JavaScriptRuntimeTests {
   @Test
   func `async function propagates promise construction failure`() throws {
     let fn = runtime.createAsyncFunction("asyncFn") { this, arguments, _ in
-      return {
-        return JavaScriptValue(self.runtime, 42)
+      return { runtime in
+        return JavaScriptValue(runtime, 42)
       }
     }
     runtime.global().setProperty("asyncFn", value: fn.asValue())
@@ -1097,7 +1097,7 @@ struct JavaScriptRuntimeTests {
   func `async function resolves with value`() async throws {
     try await TestRuntimeScheduler().makeRuntime().run { runtime in
       let fn = runtime.createAsyncFunction("asyncFn") { this, arguments, _ in
-        return {
+        return { runtime in
           return JavaScriptValue(runtime, 42)
         }
       }
@@ -1114,7 +1114,7 @@ struct JavaScriptRuntimeTests {
         // Decode phase: the buffer is only borrowed here and cannot escape into the body.
         let a = arguments[0].getInt()
         let b = arguments[1].getInt()
-        return {
+        return { runtime in
           return JavaScriptValue(runtime, a + b)
         }
       }
@@ -1132,7 +1132,7 @@ struct JavaScriptRuntimeTests {
       }
 
       let fn = runtime.createAsyncFunction("failing") { this, arguments, _ in
-        return {
+        return { _ in
           throw TestError()
         }
       }
@@ -1168,7 +1168,7 @@ struct JavaScriptRuntimeTests {
     try await TestRuntimeScheduler().makeRuntime().run { runtime in
       let fn = runtime.createAsyncFunction("greet") { this, arguments, _ in
         let name = arguments[0].getString()
-        return {
+        return { runtime in
           return JavaScriptValue(runtime, "Hello, \(name)!")
         }
       }
@@ -1204,7 +1204,7 @@ struct JavaScriptRuntimeTests {
       // runtime inside the dropped task and tear down its cached `jsi::PropNameID`s against freed
       // memory — a separate, pre-existing hazard of wrappers outliving their runtime.
       let fn = schedulerRuntime.createAsyncFunction("asyncFn") { this, arguments, _ in
-        return {
+        return { _ in
           return .undefined()
         }
       }

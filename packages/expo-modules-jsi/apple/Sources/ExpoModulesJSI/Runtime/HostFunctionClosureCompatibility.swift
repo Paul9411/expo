@@ -2,17 +2,17 @@
 
 // The previous shapes of the host function closures, without the runtime. The code that
 // `expo-modules-macros` 0.42 generates passes closures of these shapes to `setProperty(_:function:)`: an
-// `async` function, and a synchronous function that returns nothing and doesn't use the runtime. Keep them
-// until the macros generate the new shapes. Don't deprecate them: the compiler reports a deprecation
-// warning in each macro expansion that uses them.
+// `async` function, whose body takes no runtime either, and a synchronous function that returns nothing
+// and doesn't use the runtime. Keep them until the macros generate the new shapes. Don't deprecate them:
+// the compiler reports a deprecation warning in each macro expansion that uses them.
 
 extension JavaScriptRuntime {
-  /// The previous shape of ``AsyncHostFunctionClosure``, without the runtime.
+  /// The previous shape of ``AsyncHostFunctionClosure``: neither the closure nor its body gets the runtime.
   public typealias AsyncFunctionClosure =
     @JavaScriptActor (
       _ this: borrowing JavaScriptBorrowedValue,
       _ arguments: consuming JavaScriptValuesBuffer
-    ) throws -> AsyncFunctionBody
+    ) throws -> @JavaScriptActor () async throws -> JavaScriptValue
 
   /// The previous closure of a synchronous host function that returns `undefined` to JavaScript. A
   /// ``HostFunctionClosure`` that doesn't write its result slot does the same.
@@ -35,7 +35,8 @@ extension JavaScriptObject {
         arguments: consuming JavaScriptValuesBuffer,
         runtime: borrowing JavaScriptRuntime
       ) in
-      try function(this, arguments)
+      let body = try function(this, arguments)
+      return { _ in try await body() }
     }
   }
 
@@ -53,7 +54,8 @@ extension JavaScriptObject {
         arguments: consuming JavaScriptValuesBuffer,
         runtime: borrowing JavaScriptRuntime
       ) in
-      try function(this, arguments)
+      let body = try function(this, arguments)
+      return { _ in try await body() }
     }
   }
 

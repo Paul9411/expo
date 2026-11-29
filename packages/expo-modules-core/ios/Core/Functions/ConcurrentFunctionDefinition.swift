@@ -60,7 +60,11 @@ public class ConcurrentFunctionDefinition<Args, FirstArgType, ReturnType>: AnyCo
   var requiresMainActor: Bool = false
 
   @JavaScriptActor
-  private func call(_ appContext: AppContext, argumentsTuple: sending Args) async throws -> JavaScriptValue {
+  private func call(
+    _ appContext: AppContext,
+    runtime: JavaScriptRuntime,
+    argumentsTuple: sending Args
+  ) async throws -> JavaScriptValue {
     do {
       // Safe to mark as nonisolated(unsafe) — the tuple contains fully converted native values
       // with no references back to JS objects, so it can safely cross the actor boundary.
@@ -72,7 +76,7 @@ public class ConcurrentFunctionDefinition<Args, FirstArgType, ReturnType>: AnyCo
         try await body(nonisolatedArgumentsTuple)
       }
 
-      return try await appContext.runtime.execute {
+      return try await runtime.execute {
         return try appContext.converter.toJS(returnValue, ~ReturnType.self)
       }
     } catch let error as Exception {
@@ -109,8 +113,8 @@ public class ConcurrentFunctionDefinition<Args, FirstArgType, ReturnType>: AnyCo
         throw UnexpectedException(error)
       }
 
-      return {
-        return try await self.call(appContext, argumentsTuple: argumentsTuple)
+      return { runtime in
+        return try await self.call(appContext, runtime: runtime, argumentsTuple: argumentsTuple)
       }
     }.asObject()
   }
