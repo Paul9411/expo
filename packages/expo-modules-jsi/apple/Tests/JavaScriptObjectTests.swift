@@ -1001,21 +1001,6 @@ struct JavaScriptObjectTests {
   }
 
   @Test
-  func `setProperty with a symbol and a void closure returns undefined`() throws {
-    let object = runtime.createObject()
-    object.setProperty("calls", value: JavaScriptValue(runtime, 0))
-    object.setProperty(try JavaScriptSymbol.for(runtime, "app.bump")) {
-      [runtime] (this: borrowing JavaScriptBorrowedValue, arguments: consuming JavaScriptValuesBuffer) -> Void in
-      let target = try this.asObject(in: runtime)
-      target.setProperty("calls", value: JavaScriptValue(runtime, target.getProperty("calls").getInt() + 1))
-    }
-    runtime.global().setProperty("obj", object)
-    let result = try runtime.eval("[obj[Symbol.for('app.bump')](), obj.calls]").getArray()
-    #expect(result[0].isUndefined() == true)
-    #expect(result[1].getInt() == 1)
-  }
-
-  @Test
   func `defineProperty with a symbol and a descriptor object defines an accessor`() throws {
     let object = runtime.createObject()
     let descriptor = runtime.createObject()

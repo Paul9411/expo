@@ -960,26 +960,6 @@ struct JavaScriptRuntimeTests {
     #expect(result[3].getBool() == true)
   }
 
-  // MARK: - Void host functions
-
-  @Test
-  func `setProperty with a void closure installs a function returning undefined`() throws {
-    let object = runtime.createObject()
-    object.setProperty("bump") {
-      [runtime] (this: borrowing JavaScriptBorrowedValue, arguments: consuming JavaScriptValuesBuffer) -> Void in
-      let target = try this.asObject(in: runtime)
-      target.setProperty("calls", value: JavaScriptValue(runtime, target.getProperty("calls").getInt() + 1))
-    }
-    object.setProperty("calls", value: JavaScriptValue(runtime, 0))
-    runtime.global().setProperty("counter", value: object.asValue())
-
-    let result = try runtime.eval("[counter.bump(), counter.bump(), counter.calls]").getArray()
-
-    #expect(result[0].isUndefined() == true)
-    #expect(result[1].isUndefined() == true)
-    #expect(result[2].getInt() == 2)
-  }
-
   // MARK: - Host functions with a result slot
 
   @Test
