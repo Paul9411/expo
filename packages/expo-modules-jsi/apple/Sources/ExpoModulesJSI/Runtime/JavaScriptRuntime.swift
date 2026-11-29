@@ -527,31 +527,6 @@ open class JavaScriptRuntime: Equatable, Identifiable, @unchecked Sendable {
     return createHostFunction(nil, function)
   }
 
-  /// Variant of ``HostFunctionClosure`` for host functions that return `undefined` to JS. It gets neither
-  /// the result slot nor the runtime, and it skips writing the result.
-  public typealias VoidHostFunctionClosure =
-    @JavaScriptActor (
-      _ this: borrowing JavaScriptBorrowedValue,
-      _ arguments: consuming JavaScriptValuesBuffer
-    ) throws -> Void
-
-  /// Creates a synchronous host function from a ``VoidHostFunctionClosure``.
-  @_disfavoredOverload
-  @JavaScriptActor
-  public func createFunction(_ name: String, _ function: sending @escaping VoidHostFunctionClosure)
-    -> JavaScriptFunction
-  {
-    return createHostFunction(name) {
-      (
-        this: borrowing JavaScriptBorrowedValue,
-        arguments: consuming JavaScriptValuesBuffer,
-        result: borrowing JavaScriptValue.Slot,
-        runtime: borrowing JavaScriptRuntime
-      ) in
-      try function(this, arguments)
-    }
-  }
-
   /// Creates a host function from a ``HostFunctionClosure``, which every other closure type is adapted
   /// to. A function without a name gets an empty one.
   @JavaScriptActor
